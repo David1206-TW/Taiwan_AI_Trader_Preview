@@ -54,7 +54,8 @@ async function loadD(){try{expData=JSON.parse(await get(base+'discovery.json'));
 
 async function loadP13(){
  try{
-  const d=JSON.parse(await get(base.replace('/signals/','/p13-results/')+'progress.json'));
+  const sources=await Promise.allSettled([get(base.replace('/signals/','/p13-results/')+'progress.json','json'),get('https://api.github.com/repos/David1206-TW/Taiwan_AI_Trader/contents/progress.json?ref=p13-results','json').then(r=>JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.content),c=>c.charCodeAt(0)))))]);
+  const d=sources.filter(x=>x.status==='fulfilled'&&x.value?.count>0).map(x=>x.value).sort((a,b)=>b.count-a.count)[0];if(!d)throw Error('等待報表');
   const b=d.lock, z=b?.holdout;
   $('pstatus').textContent='更新 '+d.time+'（台北）｜ 行情 '+d.date+' ｜ '+(b?(b.passed?'首個候選通過後段測試，待前瞻驗證':'首個候選未通過後段測試，僅供研究'):'搜尋中，尚無通過全部驗證門檻的組合');
   $('pstats').innerHTML=metric('累計試驗',fmt(d.count,0))+metric('未達標',fmt(d.rejected,0))+metric('最高驗證勝率',d.peak==null?'—':pct(d.peak))+metric('最高平均淨報酬',d.avg==null?'—':pct(d.avg));
